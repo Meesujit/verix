@@ -4,10 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { TokenSource } from "livekit-client";
 import type { TrackReference } from "@livekit/components-core";
 import { RoomAudioRenderer, useAgent, useSession, useSessionMessages } from "@livekit/components-react";
-import { Mic, PhoneOff, Loader2, BookOpenText, AlertTriangle } from "lucide-react";
+import { Mic, PhoneOff, Loader2, BookOpenText, AlertTriangle, RefreshCw, MessageSquare } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 
 const CITATIONS_TOPIC = "verix-citations";
 
@@ -49,20 +48,21 @@ export function LiveVoicePanel() {
 
   if (!started) {
     return (
-      <div className="flex items-center gap-4">
-        <div className="relative flex size-16 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/5">
-          <span className="orb-idle absolute inset-3 rounded-full bg-gradient-to-br from-primary/70 to-chart-2/50 blur-[2px]" />
-          <Mic className="relative z-10 size-5 text-foreground/90" />
+      <div className="flex flex-col items-center gap-6 py-10 text-center">
+        <div className="relative flex size-32 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/5 shadow-[0_0_70px_rgba(45,212,191,0.2)]">
+          <span className="orb-idle absolute inset-5 rounded-full bg-gradient-to-br from-primary/70 to-accent/50 blur-[2px]" />
+          <Mic className="relative z-10 size-7 text-foreground/90" />
         </div>
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted-foreground">
-            Speak naturally — Verix calls the same FDA label lookup live, mid-conversation.
-          </p>
-          <Button onClick={() => setStarted(true)} className="w-fit gap-2">
-            <Mic className="size-4" />
-            Start talking to Verix
-          </Button>
-        </div>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          Speak naturally — Verix calls the same FDA label lookup live, mid-conversation.
+        </p>
+        <button
+          onClick={() => setStarted(true)}
+          className="flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground transition hover:brightness-110"
+        >
+          <Mic className="size-4" />
+          Start talking to Verix
+        </button>
       </div>
     );
   }
@@ -151,114 +151,174 @@ function ConnectedVoicePanel() {
 
   const isAvailable = agent.isConnected;
   const agentState = isAvailable ? agent.state : session.isConnected ? "connecting" : "disconnected";
+  const lastEscalated = escalatedMessageIds.has(lastAgentMessageIdRef.current ?? "");
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
       {session.isConnected && <RoomAudioRenderer room={session.room} />}
 
-      <div className="flex items-center gap-4">
-        <AgentOrb state={agentState} microphoneTrack={isAvailable ? agent.microphoneTrack : undefined} reducedMotion={reducedMotion} />
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <p className="text-sm font-medium text-foreground/90">{STATE_LABEL[agentState]}</p>
-            {session.isConnected && connectedAtRef.current && (
-              <span className="font-mono text-xs text-muted-foreground">
-                {formatElapsed(Date.now() - connectedAtRef.current)}
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Speak naturally — Verix calls the same FDA label lookup live, mid-conversation.
-          </p>
+      <div className="flex flex-col items-center gap-6 py-6 lg:col-span-7">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <span className="flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1.5 font-mono text-[11px] tracking-[0.08em] text-primary uppercase">
+            <Mic className="size-3.5" />
+            Mic active · WebRTC
+          </span>
+          <span className="rounded-full border border-chart-2/40 bg-chart-2/10 px-3 py-1.5 font-mono text-[11px] tracking-[0.08em] text-chart-2 uppercase">
+            State: {agentState}
+          </span>
         </div>
-      </div>
 
-      <div className="flex gap-2">
-        {!session.isConnected ? (
-          <Button onClick={start} disabled={connecting} className="gap-2">
+        <AgentOrb state={agentState} microphoneTrack={isAvailable ? agent.microphoneTrack : undefined} reducedMotion={reducedMotion} />
+
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          {(["listening", "thinking", "speaking", "disconnected"] as const).map((s) => (
+            <span
+              key={s}
+              className={cn(
+                "rounded-full border px-3 py-1.5 font-mono text-[11px] tracking-[0.08em] uppercase",
+                agentState === s
+                  ? "border-primary/50 bg-primary/15 text-primary"
+                  : "border-border bg-secondary/40 text-muted-foreground"
+              )}
+            >
+              {s}
+            </span>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-3 rounded-full border border-border bg-card/80 px-5 py-3 backdrop-blur-xl">
+          <button className="flex items-center gap-2 rounded-full border border-border bg-secondary px-4 py-2 text-sm text-foreground transition hover:border-primary/40">
+            <Mic className="size-3.5" />
+            Mute
+          </button>
+          <button
+            onClick={start}
+            className="flex items-center gap-2 rounded-full border border-border bg-secondary px-4 py-2 text-sm text-foreground transition hover:border-primary/40"
+          >
+            <RefreshCw className="size-3.5" />
+            Reconnect
+          </button>
+          <button className="flex items-center gap-2 rounded-full border border-border bg-secondary px-4 py-2 text-sm text-foreground transition hover:border-primary/40">
+            <MessageSquare className="size-3.5" />
+            Text mode
+          </button>
+          <button
+            onClick={end}
+            className="flex items-center gap-2 rounded-full bg-destructive/90 px-4 py-2 text-sm font-medium text-background transition hover:brightness-110"
+          >
+            <PhoneOff className="size-3.5" />
+            End call
+          </button>
+        </div>
+
+        {!session.isConnected && (
+          <button
+            onClick={start}
+            disabled={connecting}
+            className="flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground transition hover:brightness-110"
+          >
             {connecting ? <Loader2 className="size-4 animate-spin" /> : <Mic className="size-4" />}
             {connecting ? "Connecting…" : "Start talking to Verix"}
-          </Button>
-        ) : (
-          <Button onClick={end} variant="outline" className="gap-2">
-            <PhoneOff className="size-4" />
-            End call
-          </Button>
+          </button>
+        )}
+
+        {error && (
+          <div className="flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            {error}
+          </div>
         )}
       </div>
 
-      {error && (
-        <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          {error}
-        </div>
-      )}
-
-      {messages.length > 0 && (
-        <div className="flex max-h-64 flex-col gap-2 overflow-y-auto rounded-lg border border-border/50 bg-muted/20 p-3">
-          {messages.map((m) => (
-            <p key={m.id} className="text-sm">
-              <span className={cn("font-medium", m.type === "userTranscript" ? "text-foreground" : "text-primary")}>
-                {m.type === "userTranscript" ? "You: " : "Verix: "}
-              </span>
-              <span className="text-muted-foreground">{"message" in m ? m.message : ""}</span>
-              {escalatedMessageIds.has(m.id) && (
-                <Badge variant="destructive" className="ml-2 gap-1 align-middle text-[10px]">
-                  <AlertTriangle className="size-3" />
-                  Escalate to clinician
-                </Badge>
-              )}
-            </p>
-          ))}
-        </div>
-      )}
-
-      {citations.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <BookOpenText className="size-3.5" />
-              Cited live from the FDA label
+      <aside className="flex flex-col gap-4 rounded-3xl border border-border bg-card/75 p-6 backdrop-blur-xl lg:col-span-5">
+        <div className="flex items-center justify-between border-b border-border/60 pb-2.5">
+          <p className="font-heading text-lg font-semibold">Live Transcript</p>
+          {session.isConnected && connectedAtRef.current && (
+            <span className="font-mono text-xs text-muted-foreground">
+              {formatElapsed(Date.now() - connectedAtRef.current)}
             </span>
-            <span className="font-mono normal-case tracking-normal">
-              {citations.length} section{citations.length === 1 ? "" : "s"} retrieved
-            </span>
-          </div>
-          {citations.map((c, i) => (
-            <div key={i} className="rounded-lg border border-border/50 bg-muted/30 p-3 text-sm">
-              <div className="mb-1.5 flex items-center gap-2">
-                <Badge variant="secondary" className="text-[11px]">
-                  {c.drugName}
-                </Badge>
-                {!c.found && <span className="text-xs text-muted-foreground">No label found</span>}
-              </div>
-              {c.sections.slice(0, 2).map((s) => (
-                <p key={s.section} className="text-muted-foreground">
-                  <span className="font-medium">{s.label}: </span>
-                  <span className="italic">“{s.text.slice(0, 160)}{s.text.length > 160 ? "…" : ""}”</span>
+          )}
+        </div>
+
+        {messages.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            Your conversation will appear here, turn by turn, as you speak.
+          </p>
+        )}
+
+        {messages.length > 0 && (
+          <div className="flex max-h-72 flex-col gap-3 overflow-y-auto">
+            {messages.map((m) => (
+              <div
+                key={m.id}
+                className={cn(
+                  "rounded-2xl border p-3.5 text-sm",
+                  m.type === "userTranscript" ? "border-border bg-secondary/30" : "border-primary/30 bg-primary/10"
+                )}
+              >
+                <p className="mb-1 font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+                  {m.type === "userTranscript" ? "You" : "Verix"}
                 </p>
-              ))}
+                <p className="text-foreground/90">{"message" in m ? m.message : ""}</p>
+                {escalatedMessageIds.has(m.id) && (
+                  <Badge variant="destructive" className="mt-2 gap-1 text-[10px]">
+                    <AlertTriangle className="size-3" />
+                    Escalate to clinician
+                  </Badge>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {lastEscalated && (
+          <div className="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-[rgba(147,0,10,0.3)] p-4">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
+            <div>
+              <p className="font-heading font-semibold text-destructive">Emergency & clinician escalation</p>
+              <p className="mt-1 text-sm text-foreground/90">
+                This turn touched a boxed warning, contraindication, or pregnancy-risk section —
+                it needs clinical judgment, not an AI answer.
+              </p>
             </div>
-          ))}
-        </div>
-      )}
+          </div>
+        )}
+
+        {citations.length > 0 && (
+          <div className="flex flex-col gap-2 border-t border-border/40 pt-3">
+            <div className="flex items-center justify-between font-mono text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+              <span className="flex items-center gap-1.5">
+                <BookOpenText className="size-3.5" />
+                Surfaced FDA citations
+              </span>
+              <span>
+                {citations.length} section{citations.length === 1 ? "" : "s"}
+              </span>
+            </div>
+            {citations.map((c, i) => (
+              <div key={i} className="rounded-2xl border border-border bg-secondary/30 p-3.5 text-sm">
+                <div className="mb-1.5 flex items-center gap-2">
+                  <Badge variant="secondary" className="text-[11px]">
+                    {c.drugName}
+                  </Badge>
+                  {!c.found && <span className="text-xs text-muted-foreground">No label found</span>}
+                </div>
+                {c.sections.slice(0, 2).map((s) => (
+                  <p key={s.section} className="text-muted-foreground">
+                    <span className="font-medium">{s.label}: </span>
+                    <span className="italic">“{s.text.slice(0, 160)}{s.text.length > 160 ? "…" : ""}”</span>
+                  </p>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+      </aside>
     </div>
   );
 }
 
 type VisualAgentState = "disconnected" | "connecting" | "pre-connect-buffering" | "failed" | "initializing" | "idle" | "listening" | "thinking" | "speaking";
-
-const STATE_LABEL: Record<VisualAgentState, string> = {
-  disconnected: "Not connected",
-  connecting: "Connecting…",
-  "pre-connect-buffering": "Connecting…",
-  failed: "Couldn't connect — try again",
-  initializing: "Warming up…",
-  idle: "Ready — say something",
-  listening: "Listening…",
-  thinking: "Thinking…",
-  speaking: "Speaking…",
-};
 
 interface AgentOrbProps {
   state: VisualAgentState;
@@ -333,7 +393,7 @@ function AgentOrb({ state, microphoneTrack, reducedMotion }: AgentOrbProps) {
     context2d.scale(dpr, dpr);
 
     const data = new Uint8Array(analyser.frequencyBinCount);
-    const bars = 40;
+    const bars = 48;
 
     function draw() {
       analyser.getByteFrequencyData(data);
@@ -347,13 +407,13 @@ function AgentOrb({ state, microphoneTrack, reducedMotion }: AgentOrbProps) {
         const v = data[idx] / 255;
         sum += v;
         const angle = (i / bars) * Math.PI * 2;
-        const inner = size * 0.27;
-        const len = size * 0.17 * v + size * 0.01;
+        const inner = size * 0.3;
+        const len = size * 0.16 * v + size * 0.01;
         const x1 = cx + Math.cos(angle) * inner;
         const y1 = cy + Math.sin(angle) * inner;
         const x2 = cx + Math.cos(angle) * (inner + len);
         const y2 = cy + Math.sin(angle) * (inner + len);
-        context2d!.strokeStyle = i % 2 === 0 ? "oklch(0.8 0.15 195 / 85%)" : "oklch(0.64 0.17 280 / 75%)";
+        context2d!.strokeStyle = i % 2 === 0 ? "#2dd4bf" : "#8b5cf6";
         context2d!.lineWidth = 2.5;
         context2d!.lineCap = "round";
         context2d!.beginPath();
@@ -363,10 +423,10 @@ function AgentOrb({ state, microphoneTrack, reducedMotion }: AgentOrbProps) {
       }
 
       const avg = sum / bars;
-      const coreR = size * (0.2 + avg * 0.09);
+      const coreR = size * (0.22 + avg * 0.1);
       const grad = context2d!.createRadialGradient(cx, cy, 0, cx, cy, coreR);
-      grad.addColorStop(0, "oklch(0.85 0.15 195 / 95%)");
-      grad.addColorStop(1, "oklch(0.6 0.16 280 / 35%)");
+      grad.addColorStop(0, "rgba(45,212,191,0.9)");
+      grad.addColorStop(1, "rgba(139,92,246,0.3)");
       context2d!.fillStyle = grad;
       context2d!.beginPath();
       context2d!.arc(cx, cy, coreR, 0, Math.PI * 2);
@@ -384,27 +444,27 @@ function AgentOrb({ state, microphoneTrack, reducedMotion }: AgentOrbProps) {
   return (
     <div
       className={cn(
-        "relative flex size-16 shrink-0 items-center justify-center rounded-full border",
+        "relative flex size-64 shrink-0 items-center justify-center overflow-hidden rounded-full border",
         state === "failed"
           ? "border-destructive/40 bg-destructive/10"
-          : "border-primary/30 bg-primary/5"
+          : "border-primary/40 bg-primary/5 shadow-[0_0_70px_rgba(45,212,191,0.28),0_0_130px_rgba(139,92,246,0.2)]"
       )}
     >
       {(state === "disconnected" || state === "idle") && (
-        <span className="orb-idle absolute inset-3 rounded-full bg-gradient-to-br from-primary/70 to-chart-2/50 blur-[2px]" />
+        <span className="orb-idle absolute inset-10 rounded-full bg-gradient-to-br from-primary/70 to-accent/50 blur-[2px]" />
       )}
       {(state === "connecting" || state === "pre-connect-buffering" || state === "initializing" || state === "listening" || state === "thinking") && (
         <>
-          <span className="orb-think-ring absolute inset-2 rounded-full border-2 border-dashed border-primary/60" />
-          <span className="orb-glow-pulse absolute inset-4 rounded-full bg-gradient-to-br from-primary/60 to-chart-2/40" />
+          <span className="orb-think-ring absolute inset-6 rounded-full border-2 border-dashed border-primary/60" />
+          <span className="orb-glow-pulse absolute inset-12 rounded-full bg-gradient-to-br from-primary/60 to-accent/40" />
         </>
       )}
       {state === "speaking" && reducedMotion && (
-        <span className="orb-glow-pulse absolute inset-3 rounded-full bg-gradient-to-br from-primary to-chart-2/70" />
+        <span className="orb-glow-pulse absolute inset-10 rounded-full bg-gradient-to-br from-primary to-accent/70" />
       )}
       {state === "speaking" && !reducedMotion && <canvas ref={canvasRef} className="absolute inset-0 size-full" />}
-      {state === "failed" && <span className="absolute inset-3 rounded-full bg-destructive/20" />}
-      <Mic className="relative z-10 size-5 text-foreground/90" />
+      {state === "failed" && <span className="absolute inset-10 rounded-full bg-destructive/20" />}
+      <Mic className="relative z-10 size-7 text-foreground/90" />
     </div>
   );
 }
