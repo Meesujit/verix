@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/app/globals.css"
+        ],
+        "createdAt": "2026-11-30T15:51:35.108Z",
+        "reason": "Single hero H1 treatment matching a researched enterprise pharma AI landing page glow/gradient aesthetic that is this project's explicit design reference; not reused on body text, metrics, or anywhere else, so it isn't the generic AI-slop pattern this rule targets."
+      }
+    ]
+  }
+}
