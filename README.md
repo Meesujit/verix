@@ -29,6 +29,16 @@ Ask a question about any FDA-approved drug. The agent:
    two-way voice conversation over [LiveKit](https://livekit.io/) — you speak, a Python
    agent worker answers out loud, grounded in the same openFDA lookup, live mid-call.
 
+## Screenshots
+
+| Landing | Ask Verix | Talk to Verix |
+|---|---|---|
+| ![Landing hero with the central orb and Talk/Ask panels](public/screenshots/hero.jpg) | ![A grounded answer with citation and Evidence Inspector on /ask](public/screenshots/ask-workspace.jpg) | ![The live voice workspace before a call starts](public/screenshots/talk-workspace.jpg) |
+
+The middle shot shows the full grounding loop: a question, the citation pulled verbatim
+from the FDA label (right panel), the clinician-escalation flag, and the model's answer
+with an inline citation marker.
+
 ## Live voice (LiveKit)
 
 > **This needs two things running at once, in two terminals.** The Next.js app alone is
