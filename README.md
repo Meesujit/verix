@@ -54,7 +54,7 @@ render the same citation cards the text demo shows, in sync with the spoken answ
 cd agent
 uv sync                 # installs the Python worker's deps
 cp .env.example .env.local   # LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET
-lk agent dev --deployment production --yes
+lk agent dev
 ```
 
 In another terminal, run the Next.js app as usual (`npm run dev`) with the same three
@@ -62,6 +62,12 @@ In another terminal, run the Next.js app as usual (`npm run dev`) with the same 
 `.env.local` — the Next.js route in `src/app/api/livekit-token/route.ts` mints the
 access token (with explicit agent dispatch for `agent_name="verix"`) that the browser
 uses to join the room.
+
+Or run both from the repo root in one command once both `.env.local` files exist:
+
+```bash
+npm run dev:all   # runs `next dev` and `cd agent && lk agent dev` together, via concurrently
+```
 
 Requires a free [LiveKit Cloud](https://cloud.livekit.io/) project (no card needed on
 the Build plan). See `agent/README.md` for the full Python-worker setup (uv, the `lk`
@@ -90,7 +96,10 @@ cp .env.example .env.local   # add your GEMINI_API_KEY — aistudio.google.com/a
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. This covers the landing page, `/ask`, and `/label-explorer` —
+all backed by real openFDA calls. `/talk` (live voice) additionally needs the Python agent
+worker running; see [Live voice (LiveKit)](#live-voice-livekit) below, or just run
+`npm run dev:all` to start both the app and the agent worker together.
 
 ### Environment variables
 
@@ -154,8 +163,23 @@ src/
     api/graphql/route.ts      GraphQL endpoint: raw openFDA label lookup (graphql-yoga)
     api/speak/route.ts        TTS endpoint: Gemini native audio generation -> WAV
     api/livekit-token/route.ts  mints a LiveKit access token + agent dispatch for the live voice panel
-    page.tsx                  landing page composition
-  components/landing/         hero, nav, architecture, agent demo, live voice panel, raw-label explorer, etc.
+    page.tsx                  landing page composition (hero, quick-ask, core capabilities)
+    ask/page.tsx               Text Agent Workspace (full agent-demo view)
+    talk/page.tsx              Live Voice Workspace
+    label-explorer/page.tsx    FDA Label Explorer + safety-state reference
+  components/landing/
+    hero.tsx                   headline, central orb, Talk/Ask panels + tethers
+    wave-mesh.tsx               procedurally-animated woven sine-wave mesh (orb texture + page
+                                 background) -- built as code, not a static asset, so each strand's
+                                 own phase advances independently over time (rAF, no React re-render)
+    nav.tsx                     scroll-aware nav: plain bar at the top, floating capsule once scrolled
+    quick-ask.tsx / core-capabilities.tsx   landing-page sections
+    agent-demo.tsx              text-agent conversation + evidence inspector
+    live-voice-panel.tsx        LiveKit voice session UI
+    label-explorer-workspace.tsx  FDA label browser + safety/guardrail states
+    raw-label-explorer.tsx      raw GraphQL label viewer
+    voice-orb.tsx               per-answer audio-reactive playback orb
+    theme-toggle.tsx, footer.tsx
   lib/
     agent.ts                  Strands Agent + tool + Zod structured-output schema
     openfda.ts                 openFDA client + label-section parsing
@@ -168,43 +192,41 @@ agent/                        LiveKit Agents (Python) worker for the live voice 
 
 ## Current status / leftover work
 
-**Design pass (2026-12-01):** a design brief for this project (`stitch-design-brief.md`,
-repo root) was run through Google Stitch to get a Figma mock to react to — reviewed frame by
-frame against the brief's avoid-list (no gradient text, no eyebrow labels, no uniform
-icon-card rows, no decorative glow) and judged a close match. Figma file:
-`https://www.figma.com/design/B1Hd3zLTVPGfYY0sneg5lh/Untitled` (frames: main page `1:2`,
-clinical-escalation/tool-error detail `1:552`, live-voice detail `1:370`).
+**Redesign pass (2026-12-05):** the landing experience was rebuilt from a new Figma file plus
+a Google Stitch prototype covering a 5-screen flow (Landing, Text Agent Workspace, Live Voice
+Workspace, Label Explorer & Safety States, Mobile). The old single-scroll page (hero →
+architecture → live demo → stack) is now a real multi-route app:
 
-Implemented from that review:
-- `src/lib/openfda.ts` — a genuine openFDA service failure (timeout/5xx across every lookup
-  attempt) now throws distinguishably, instead of silently returning `found: false` the same
-  as a drug that really has no label.
-- `src/components/landing/agent-demo.tsx` — the text-demo error state has a clear explanation
-  ("Verix refuses to answer from memory") and a **Retry** button that resubmits the same
-  question.
-- `src/components/landing/live-voice-panel.tsx` — added a live call-duration counter, a
-  "N sections retrieved" count on the citations header, and a per-turn "Escalate to
-  clinician" badge on transcript lines, computed from whether that turn's citation touched a
-  `boxed_warning` / `contraindications` / `pregnancy` label section.
+- `/` — hero with a central animated orb and two mode panels ("Talk to Verix" / "Ask a
+  question"), connected by dashed tethers, plus a quick-ask composer and a core-capabilities
+  section. The old architecture/stack sections were removed, not just hidden.
+- `/ask`, `/talk`, `/label-explorer` — the text agent, live voice, and label browser each got
+  promoted to their own dedicated page/workspace instead of living in one long scroll.
+- The hero orb's texture and the page's ambient background are both driven by
+  `wave-mesh.tsx`, a from-scratch animated SVG component (not a static asset or stock
+  animation): each strand is a sum of two independently-phased sine waves, advanced over real
+  time via `requestAnimationFrame` writing straight to the `d` attribute, so it reads as
+  water-like ripples rather than one rigid pattern sliding sideways. Respects
+  `prefers-reduced-motion`.
+- The nav is scroll-aware: a plain full-width bar at the top of the page, animating into a
+  floating rounded "capsule" once you scroll (backdrop blur stays mounted across both states
+  so the transition doesn't stutter).
+- `npm run dev:all` (root `package.json`, via `concurrently`) starts the Next.js app and the
+  Python LiveKit agent worker together, for anyone who doesn't want to juggle two terminals.
 
 **Still open:**
-1. The live-voice escalation-badge/citation-count path above type-checks and lints clean but
-   was never exercised against a real conversation — the Python agent worker wasn't running
-   locally while building it (and this shell doesn't have `uv` on PATH to start it). Run
-   `cd agent && uv sync && lk agent dev --deployment production --yes` yourself, then ask a
-   boxed-warning question (e.g. warfarin) over voice and confirm the badge actually appears
-   on the right transcript line.
-2. No detailed visual-parity pass against the Figma frames beyond the functional pieces
-   above — e.g. the Figma citation cards tag each excerpt with an uppercase section label
-   (`BOXED WARNING`, `INTERACTIONS`) and the audit trail look is slightly different. Current
-   implementation is already avoid-list-compliant; it just hasn't been diffed line-by-line
-   against the mock for smaller styling deltas.
-3. Separately noticed, not fixed: asking the text demo "What are the boxed warnings for
+1. A full live voice conversation through `/talk` hasn't been manually exercised end-to-end in
+   this pass — the agent worker has been confirmed to start cleanly (`npm run dev:all` /
+   `lk agent dev`), but actually talking to it and confirming citations + the escalation badge
+   appear correctly on a real call is still worth doing before calling the voice path done.
+2. Separately noticed, not fixed: asking the text demo "What are the boxed warnings for
    warfarin?" currently gets back `safetyFlag: "none"` ("Routine lookup") from the model,
    even though the citation clearly surfaces the `boxed_warning` section. Decide whether
    `SYSTEM_PROMPT` in `src/lib/agent.ts` should be tightened so a boxed-warning citation
    reliably bumps the flag to at least `"caution"`, or whether that's intentionally left to
    model judgment.
+3. No dedicated mobile-viewport pass yet against the Stitch mobile screen, beyond what
+   Tailwind's responsive utilities give for free.
 
 ## Not a medical product
 

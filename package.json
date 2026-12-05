@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:agent": "cd agent && lk agent dev",
+    "dev:all": "concurrently -k -n web,agent -c cyan,magenta \"npm:dev\" \"npm:dev:agent\"",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -50,6 +52,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "concurrently": "^10.1.0",
     "cypress": "^16.4.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
