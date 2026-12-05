@@ -21,9 +21,9 @@ const redHatMono = Red_Hat_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Verix — Grounded drug-information agent",
+  title: "Verix — Ask. Talk. Verify.",
   description:
-    "A multi-tool AI agent that answers drug-information questions grounded in real FDA label data, with inline citations and an audit trail.",
+    "A voice and text AI agent for FDA-approved drug information — with real label citations, live conversation, and clear clinical handoffs.",
 };
 
 // Reads the visitor's last choice before paint so the first frame renders in the right

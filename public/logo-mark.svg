@@ -1,12 +1,15 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="SVG">
-<path id="Vector" opacity="0.92" d="M4.8125 7.4375C6.3 5.95 8.8375 6.3 9.975 8.05L14 14.4375L18.025 8.05C19.1625 6.3 21.7 5.95 23.1875 7.4375C24.5 8.75 24.5 11.025 23.1875 12.5125L16.1 21.4375C15.05 22.75 12.95 22.75 11.9 21.4375L4.8125 12.5125C3.5 11.025 3.5 8.75 4.8125 7.4375Z" fill="url(#paint0_linear_0_20)"/>
-<path id="Vector_2" d="M12.075 18.375C12.075 19.4374 12.9376 20.3 14 20.3C15.0624 20.3 15.925 19.4374 15.925 18.375C15.925 17.3126 15.0624 16.45 14 16.45C12.9376 16.45 12.075 17.3126 12.075 18.375Z" fill="#E6EAF7"/>
-</g>
+<svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="14" cy="14" r="12" stroke="url(#verixOrbStroke)" stroke-width="1.4" opacity="0.9"/>
+<path d="M4.5 14.3C6.8 11.6 9 17.2 11.3 14.3C13.6 11.4 15.8 17.2 18.1 14.3C20.4 11.4 21.6 13.2 23.5 12.6" stroke="url(#verixWave)" stroke-width="1.7" stroke-linecap="round"/>
 <defs>
-<linearGradient id="paint0_linear_0_20" x1="3.5" y1="3.5" x2="24.5" y2="24.5" gradientUnits="userSpaceOnUse">
+<linearGradient id="verixOrbStroke" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
 <stop stop-color="#38BDF8"/>
 <stop offset="0.55" stop-color="#2DD4BF"/>
+<stop offset="1" stop-color="#8B5CF6"/>
+</linearGradient>
+<linearGradient id="verixWave" x1="4.5" y1="14" x2="23.5" y2="14" gradientUnits="userSpaceOnUse">
+<stop stop-color="#38BDF8"/>
+<stop offset="0.5" stop-color="#2DD4BF"/>
 <stop offset="1" stop-color="#8B5CF6"/>
 </linearGradient>
 </defs>

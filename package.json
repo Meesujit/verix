@@ -60,5 +60,10 @@
     "jest-environment-jsdom": "^30.5.2",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
+  },
+  "overrides": {
+    "@strands-agents/sdk": {
+      "@google/genai": "$@google/genai"
+    }
   }
 }
