@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "dev:agent": "cd agent && lk agent dev",
+    "dev:agent": "cd agent && lk agent dev --deployment production --yes",
     "dev:all": "concurrently -k -n web,agent -c cyan,magenta \"npm:dev\" \"npm:dev:agent\"",
     "build": "next build",
     "start": "next start",

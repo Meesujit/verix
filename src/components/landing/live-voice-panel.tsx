@@ -375,7 +375,14 @@ function AgentOrb({ state, microphoneTrack, reducedMotion }: AgentOrbProps) {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       sourceRef.current?.disconnect();
       analyserRef.current?.disconnect();
-      void audioCtxRef.current?.close();
+      // React's dev-mode Strict Mode double-invokes this cleanup once synthetically right after
+      // mount, then again on the real unmount -- both runs see the same audioCtxRef, so an
+      // unconditional close() throws "Cannot close a closed AudioContext" the second time.
+      // Guard on state and null the ref so a repeat call is a no-op.
+      if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
+        void audioCtxRef.current.close();
+      }
+      audioCtxRef.current = null;
     };
   }, []);
 

@@ -54,8 +54,15 @@ render the same citation cards the text demo shows, in sync with the spoken answ
 cd agent
 uv sync                 # installs the Python worker's deps
 cp .env.example .env.local   # LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET
-lk agent dev
+lk agent dev --deployment production --yes
 ```
+
+> `--deployment production` matters: without it, `lk agent dev` registers the worker under
+> an isolated random `dev-` deployment ID so dev traffic doesn't hit production — but that
+> also means it never receives the app's named agent dispatch (`agentName: "verix"`, which
+> targets production). The room connects fine either way; the agent just never joins it,
+> which is exactly the `preconnect buffer timed out` / `error sending preconnect buffer`
+> symptom described above.
 
 In another terminal, run the Next.js app as usual (`npm run dev`) with the same three
 `LIVEKIT_*` vars plus `NEXT_PUBLIC_LK_TOKEN_ENDPOINT=/api/livekit-token` in its own
@@ -66,7 +73,7 @@ uses to join the room.
 Or run both from the repo root in one command once both `.env.local` files exist:
 
 ```bash
-npm run dev:all   # runs `next dev` and `cd agent && lk agent dev` together, via concurrently
+npm run dev:all   # runs `next dev` and `cd agent && lk agent dev --deployment production --yes` together
 ```
 
 Requires a free [LiveKit Cloud](https://cloud.livekit.io/) project (no card needed on
